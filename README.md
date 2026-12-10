@@ -13,6 +13,7 @@ Aplicativo Android para registrar treinos de musculação manualmente, acompanha
 - Histórico com data e horário dos treinos.
 - Possibilidade de excluir registros.
 - Contagem total de treinos por grupo muscular.
+- Resumo mensal com a quantidade total de treinos de cada mês.
 - Interface com tema escuro.
 - Armazenamento local no dispositivo.
 
@@ -90,7 +91,8 @@ O projeto inicial não inclui o Gradle Wrapper (`gradlew`).
    - Treinei Costas
 4. O aplicativo registra automaticamente a data e o horário.
 5. Consulte o histórico para acompanhar sua evolução.
-6. Se necessário, exclua um registro.
+6. Consulte o resumo mensal para acompanhar a frequência por mês.
+7. Se necessário, exclua um registro.
 
 ## Armazenamento
 
@@ -105,7 +107,6 @@ Os dados são armazenados localmente no dispositivo utilizando SharedPreferences
 
 ## Melhorias futuras
 
-- Calendário mensal de treinos.
 - Edição de registros.
 - Gráficos de frequência semanal e mensal.
 - Cadastro de novos grupos musculares.
