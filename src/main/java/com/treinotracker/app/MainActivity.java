@@ -10,15 +10,16 @@ import android.view.View;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private final int BG = Color.rgb(16,20,16), CARD = Color.rgb(29,35,29);
-    private final int TEXT = Color.rgb(239,244,235), MUTED = Color.rgb(166,178,160);
-    private final int ACCENT = Color.rgb(163,230,53);
+    private final int BG = Color.rgb(10,10,10), CARD = Color.rgb(28,28,28);
+    private final int TEXT = Color.rgb(245,245,245), MUTED = Color.rgb(170,170,170);
+    private final int ACCENT = Color.rgb(229,57,53);
     private final String[] GROUPS = {"Peito", "Perna", "Costas"};
-    private LinearLayout root, historyBox;
+    private LinearLayout root, historyBox, monthlyBox;
     private JSONArray sessions = new JSONArray();
     private android.content.SharedPreferences prefs;
 
@@ -76,8 +77,9 @@ public class MainActivity extends Activity {
             btn.setText("＋  Treinei " + g);
             btn.setTextColor(BG);
             btn.setTextSize(15);
-            btn.setTypeface(null, Typeface.BOLD);
-            btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            btn.setBackground(round(ACCENT, 18));
+            btn.setElevation(dp(2));
             LinearLayout.LayoutParams bp = params(-1, dp(54)); bp.topMargin = dp(9);
             root.addView(btn, bp);
             btn.setOnClickListener(v -> addSession(g));
@@ -97,6 +99,12 @@ public class MainActivity extends Activity {
             box.addView(text(String.valueOf(countGroup(g)), 24, ACCENT, true));
             box.addView(text(g, 12, MUTED, false));
         }
+
+        section("RESUMO MENSAL");
+        monthlyBox = card();
+        LinearLayout.LayoutParams mp = params(-1, -2); mp.topMargin = dp(8);
+        root.addView(monthlyBox, mp);
+        renderMonthly();
 
         section("HISTÓRICO");
         historyBox = new LinearLayout(this);
@@ -133,6 +141,67 @@ public class MainActivity extends Activity {
         for (int i=0; i<sessions.length(); i++)
             if (g.equals(sessions.optJSONObject(i).optString("group"))) n++;
         return n;
+    }
+
+    private void renderMonthly() {
+        monthlyBox.removeAllViews();
+        monthlyBox.addView(text("TREINOS POR MÊS", 11, MUTED, true));
+
+        TreeMap<String, Integer> totals = new TreeMap<>(Collections.reverseOrder());
+        for (int i=0; i<sessions.length(); i++) {
+            String key = monthKey(sessions.optJSONObject(i));
+            if (!key.isEmpty()) totals.put(key, totals.getOrDefault(key, 0) + 1);
+        }
+
+        if (totals.isEmpty()) {
+            TextView empty = text("Nenhum mês registrado ainda.", 14, MUTED, false);
+            LinearLayout.LayoutParams ep = params(-1, -2); ep.topMargin = dp(10);
+            monthlyBox.addView(empty, ep);
+            return;
+        }
+
+        for (Map.Entry<String, Integer> entry : totals.entrySet()) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams rp = params(-1, -2); rp.topMargin = dp(10);
+            monthlyBox.addView(row, rp);
+
+            TextView label = text(monthLabel(entry.getKey()), 15, TEXT, false);
+            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            row.addView(text(String.valueOf(entry.getValue()), 20, ACCENT, true));
+        }
+    }
+
+    private String monthKey(JSONObject session) {
+        if (session == null) return "";
+        long stamp = session.optLong("stamp", 0);
+        if (stamp > 0) {
+            Calendar c = Calendar.getInstance();
+            c.setTimeInMillis(stamp);
+            return String.format(Locale.US, "%04d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1);
+        }
+
+        try {
+            Date date = new SimpleDateFormat("dd/MM/yyyy • HH:mm", Locale.getDefault()).parse(session.optString("date"));
+            if (date != null) {
+                Calendar c = Calendar.getInstance();
+                c.setTime(date);
+                return String.format(Locale.US, "%04d-%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1);
+            }
+        } catch (ParseException ignored) {}
+        return "";
+    }
+
+    private String monthLabel(String key) {
+        try {
+            Date date = new SimpleDateFormat("yyyy-MM", Locale.US).parse(key);
+            if (date != null) {
+                String label = new SimpleDateFormat("MMMM yyyy", new Locale("pt", "BR")).format(date);
+                return label.substring(0, 1).toUpperCase(new Locale("pt", "BR")) + label.substring(1);
+            }
+        } catch (ParseException ignored) {}
+        return key;
     }
 
     private void renderHistory() {
@@ -174,14 +243,17 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(dp(16), dp(15), dp(16), dp(15));
-        l.setBackground(round(CARD, 18));
+        l.setPadding(dp(18), dp(17), dp(18), dp(17));
+        l.setBackground(round(CARD, 26));
+        l.setElevation(dp(2));
         return l;
     }
     private TextView text(String s, int size, int color, boolean bold) {
         TextView t = new TextView(this);
         t.setText(s); t.setTextSize(size); t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setIncludeFontPadding(false);
+        t.setLineSpacing(0, 1.12f);
+        t.setTypeface(Typeface.create("sans-serif-medium", bold ? Typeface.BOLD : Typeface.NORMAL));
         return t;
     }
     private android.graphics.drawable.GradientDrawable round(int color, int radius) {
